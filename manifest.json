@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Lowburn",
+    "description": "Gallery-grade, low-GPU fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings — built to keep laptop GPUs cool.",
+    "preview": "assets/preview.png",
+    "main": "lowburn.js",
+    "readme": "README.md",
+    "authors": [
+      {
+        "name": "Lowburn Maintainers",
+        "url": "https://github.com/LostKeysss/lowburn"
+      }
+    ],
+    "tags": [
+      "fullscreen",
+      "low-gpu",
+      "lyrics",
+      "clock",
+      "ambient",
+      "minimal"
+    ]
+  }
+]
