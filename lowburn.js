@@ -1,10 +1,10 @@
-// Spicetify Low-GPU Fullscreen v1.4.0
+// Spicetify Low-GPU Fullscreen v1.4.1
 // Gallery-grade fullscreen player with single-shot 256x256 dithered cover-art & 7 track-adaptive backdrops.
 // Zero live GPU filters, zero continuous 60fps JS loops, 100% offline.
 (function LowGPUFullscreenInit() {
   "use strict";
 
-  var VERSION = "1.4.0";
+  var VERSION = "1.4.1";
   var SAMPLE_SIZE = 256;
   var BOX_RADIUS = 20;
   var TICK_MS = 500;
@@ -49,7 +49,7 @@
 
   var DEFAULTS = {
     layout: "classic",        // classic (left-anchored split) | centered | split
-    theme: "swirl",           // swirl | aurora | pulse | orbit | static-cover | quad | oled
+    theme: "static-cover",    // swirl | aurora | pulse | orbit | static-cover | quad | oled
     textSize: "large",        // compact | large | xl
     intensity: 75,            // 0..100
     clock: true,              // top-center unobstructed clock
@@ -1542,7 +1542,7 @@
       return '<button type="button" ' + attr + '="' + val + '">' + label + "</button>";
     }
     bgPop.innerHTML = [
-      '<div class="lgf-bg-pop-title">Animated (Low-GPU)</div>',
+      '<div class="lgf-bg-pop-title">Animated</div>',
       '<div class="lgf-bg-pop-grid">',
       popBtn("swirl", "Swirl Cover", "data-bg"),
       popBtn("aurora", "Aurora Drift", "data-bg"),
@@ -1883,7 +1883,7 @@
       '  <div><div class="lgf-row-lbl">Backdrop Style</div><div class="lgf-row-sub">7 track-color-adaptive styles. Press <kbd>T</kbd> to cycle, or use the <strong>BG:</strong> button on the bottom-right dock. 256x256 dithered cover art baked once per track with zero live GPU filters.</div></div>',
       '  <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;">',
       '    <div class="lgf-bg-group">',
-      '      <div class="lgf-group-lbl">Animated (Low-GPU)</div>',
+      '      <div class="lgf-group-lbl">Animated</div>',
       '      <div class="lgf-seg" data-setting="theme">',
       '        <button type="button" data-val="swirl">Swirl Cover</button>',
       '        <button type="button" data-val="aurora">Aurora Drift</button>',
@@ -2110,7 +2110,7 @@
     secFaq.setAttribute("data-panel", "faq");
     secFaq.hidden = true;
     secFaq.innerHTML = [
-      '<details open><summary>How do the 4 animated backdrops stay at ~0-2% GPU?</summary><p>Instead of running live full-screen GPU filters on every frame, Swirl Cover bakes a single-shot 256x256 dithered cover bitmap once per track change (cached in an LRU-96 map), while Aurora Drift, Color Pulse, and Vinyl Orbit animate pre-computed track-palette gradients using compositor-only CSS transforms and opacity. All animations pause automatically when playback pauses, the window hides, or Minimal Mode is active.</p></details>',
+      '<details open><summary>How GPU-heavy are the backdrops?</summary><p>Static backdrops are the lightest choice. The 4 animated backdrops avoid live full-screen GPU filters: Swirl Cover bakes a single-shot 256x256 dithered cover bitmap once per track change (cached in an LRU-96 map), while Aurora Drift, Color Pulse, and Vinyl Orbit animate pre-computed track-palette gradients using compositor-only CSS transforms and opacity. Animations pause when playback pauses, the window hides, or Minimal Mode is active. Animated backdrops can still load the GPU heavily on some hybrid laptops; choose a Static backdrop there.</p></details>',
       '<details><summary>Why are utility controls in the bottom-right dock?</summary><p>On Windows, the top ~48px strip holds the app menu, the minimize, maximize, and close buttons, and the window-drag region. Placing the utility dock at the bottom-right keeps every control clear of that strip, and every overlay control opts out of window dragging so clicks are never swallowed.</p></details>',
       '<details><summary>Does this extension send any data or telemetry online?</summary><p>No. All color sampling, cover baking, and preference persistence run 100% locally in your Spotify client. Settings are stored only in localStorage and never leave your machine.</p></details>',
       '<details><summary>Can I adjust text size for across-the-room readability?</summary><p>Yes. Open Settings &rarr; Preferences &rarr; Text Size and choose Compact, Large (default), or XL. Your choice persists automatically across sessions.</p></details>',
