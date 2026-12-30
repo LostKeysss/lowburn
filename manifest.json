@@ -1,7 +1,7 @@
 [
   {
     "name": "Lowburn",
-    "description": "Gallery-grade, low-GPU fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings — built to keep laptop GPUs cool.",
+    "description": "Gallery-grade fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings.",
     "preview": "assets/preview.png",
     "main": "lowburn.js",
     "readme": "README.md",

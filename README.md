@@ -1,8 +1,8 @@
 # Lowburn
 
-**Gallery-grade fullscreen playback without cooking your GPU.**
+**Gallery-grade fullscreen playback with album-sampled backdrops.**
 
-Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops, multi-monitor setups, and always-on ambient displays. It delivers rich album-art-sampled backdrops, centered synced lyrics, a clean clock, and thoughtful customization controls while avoiding heavy full-viewport blur filters and runaway GPU compositing.
+Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops, multi-monitor setups, and always-on ambient displays. It delivers rich album-art-sampled backdrops, centered synced lyrics, a clean clock, and thoughtful customization controls while avoiding heavy full-viewport blur filters.
 
 ## Preview
 
@@ -10,8 +10,8 @@ Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops
 
 ## Highlights
 
-- **GPU-Friendly by Design:** Replaces full-viewport live blur passes with fast track-change color extraction and lightweight CSS/ambient backdrops.
-- **Kinetic "Edge-of-Low" Motion Modes:** Dial backdrop brightness, motion intensity, and speed from dead-static to bold kinetic glow without melting your graphics card.
+- **No Live Blur Passes:** Replaces full-viewport live blur passes with fast track-change color extraction and CSS/ambient backdrops. Static backdrops are the lightest choice.
+- **Kinetic "Edge-of-Low" Motion Modes:** Dial backdrop brightness, motion intensity, and speed from dead-static to bold kinetic glow.
 - **Clean Layout & Synced Lyrics:** Balanced album art, centered lyrics alignment, crisp clock spacing, and adaptive landscape/portrait support.
 - **Power-User Settings (Without the Clutter):** Fine-tune backdrop motion, typography, lyrics/clock alignment, presets, and shortcuts from an in-overlay Settings panel.
 
@@ -39,11 +39,11 @@ Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops
 
 ## Known issue: dual-GPU / hybrid laptops
 
-Animated backdrops can wake and heavily load the discrete GPU on hybrid laptops, even when Spotify is on the iGPU-driven screen. Choose a Static backdrop with the backdrop button or the `T` key. A lighter animated mode is planned.
+Static backdrops are the lightest choice. Animated backdrops can wake and heavily load the discrete GPU on hybrid laptops, even when Spotify is on the iGPU-driven screen. Choose a Static backdrop with the backdrop button or the `T` key. A lighter animated mode is planned.
 
 ## Support & FAQ
 
-- **Why is my GPU usage so much lower?** Standard fullscreen extensions run continuous full-screen `backdrop-filter: blur(...)` passes every frame. Lowburn samples album art once per track change and uses lightweight gradients/motion budgets instead.
+- **How does Lowburn handle GPU work?** Standard fullscreen extensions run continuous full-screen `backdrop-filter: blur(...)` passes every frame. Lowburn samples album art once per track change and uses gradients and optional motion instead. Static backdrops are the lightest choice. Animated backdrops can load the GPU heavily on some hybrid laptops; choose a Static backdrop there.
 - **Found a bug or have a feature request?** Open an issue in this repository with your OS, Spicetify version, and Spotify version.
 
 ## License
