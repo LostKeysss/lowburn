@@ -37,6 +37,10 @@ Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops
 - Open **Settings** inside fullscreen to switch backdrop presets, adjust motion/brightness, and tune lyrics & clock alignment.
 - Press `Esc` to exit fullscreen.
 
+## Known issue: dual-GPU / hybrid laptops
+
+Animated backdrops can wake and heavily load the discrete GPU on hybrid laptops, even when Spotify is on the iGPU-driven screen. Choose a Static backdrop with the backdrop button or the `T` key. A lighter animated mode is planned.
+
 ## Support & FAQ
 
 - **Why is my GPU usage so much lower?** Standard fullscreen extensions run continuous full-screen `backdrop-filter: blur(...)` passes every frame. Lowburn samples album art once per track change and uses lightweight gradients/motion budgets instead.

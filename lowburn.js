@@ -1,10 +1,10 @@
-// Spicetify Low-GPU Fullscreen v1.4.0
+// Spicetify Low-GPU Fullscreen v1.4.1
 // Gallery-grade fullscreen player with single-shot 256x256 dithered cover-art & 7 track-adaptive backdrops.
 // Zero live GPU filters, zero continuous 60fps JS loops, 100% offline.
 (function LowGPUFullscreenInit() {
   "use strict";
 
-  var VERSION = "1.4.0";
+  var VERSION = "1.4.1";
   var SAMPLE_SIZE = 256;
   var BOX_RADIUS = 20;
   var TICK_MS = 500;
@@ -49,7 +49,7 @@
 
   var DEFAULTS = {
     layout: "classic",        // classic (left-anchored split) | centered | split
-    theme: "swirl",           // swirl | aurora | pulse | orbit | static-cover | quad | oled
+    theme: "static-cover",    // swirl | aurora | pulse | orbit | static-cover | quad | oled
     textSize: "large",        // compact | large | xl
     intensity: 75,            // 0..100
     clock: true,              // top-center unobstructed clock
