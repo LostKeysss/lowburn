@@ -1,55 +1,31 @@
-# Lowburn
+# Lowburn v1.4.1
 
-**Gallery-grade fullscreen playback with album-sampled backdrops.**
+Gallery-grade fullscreen playback with album-sampled backdrops.
 
-Lowburn is a lightweight fullscreen extension for Spicetify designed for laptops, multi-monitor setups, and always-on ambient displays. It delivers rich album-art-sampled backdrops, centered synced lyrics, a clean clock, and thoughtful customization controls while avoiding heavy full-viewport blur filters.
+Lowburn is a fullscreen extension for Spicetify. New installs use the Static Cover backdrop. Saved choices from v1.4.0 and the previous Static Cover update are kept and migrated.
 
-## Preview
+## What's new in v1.4.1
 
-![Lowburn Fullscreen Preview](assets/preview.png)
-
-## Highlights
-
-- **No Live Blur Passes:** Replaces full-viewport live blur passes with fast track-change color extraction and CSS/ambient backdrops. Static backdrops are the lightest choice.
-- **Kinetic "Edge-of-Low" Motion Modes:** Dial backdrop brightness, motion intensity, and speed from dead-static to bold kinetic glow.
-- **Clean Layout & Synced Lyrics:** Balanced album art, centered lyrics alignment, crisp clock spacing, and adaptive landscape/portrait support.
-- **Power-User Settings (Without the Clutter):** Fine-tune backdrop motion, typography, lyrics/clock alignment, presets, and shortcuts from an in-overlay Settings panel.
+- Animated backdrop layers are sized to the viewport instead of extending past it.
+- will-change is applied only while a backdrop animation is running, and cleared when motion is idle or paused.
+- Backdrop animation is capped at 24 frames per second and at 2 concurrent animated layers.
+- Animation pauses when playback pauses, the window is hidden, minimized, or blurred, or Minimal Mode is active.
+- Low-motion lyrics mode jumps to the active line without smooth scrolling. The system reduced-motion setting also turns this on.
+- The installer retires the older lowgpu-fullscreen.js file by moving it out of the Extensions folder, and disables that extension name if it is still listed.
 
 ## Installation
 
-### Option 1: Spicetify Marketplace (Recommended)
-1. Open **Marketplace** in Spotify.
-2. Switch to the **Extensions** tab and search for **Lowburn**.
-3. Click **Install** and reload Spotify.
+1. Copy lowburn.js into your Spicetify Extensions directory.
+2. Run install.sh or install.ps1, or enable it manually:
 
-### Option 2: Manual Install
-1. Download `lowburn.js` from the latest [GitHub Release](https://github.com/LostKeysss/lowburn/releases).
-2. Copy `lowburn.js` into your Spicetify `Extensions` directory (run `spicetify config-dir` to find it).
-3. Apply the extension:
-   ```bash
+   spicetify config extensions lowgpu-fullscreen.js-
    spicetify config extensions lowburn.js
    spicetify apply
-   ```
-
-## Usage
-
-- Click the **Lowburn** fullscreen button in the player bar (or use the configured hotkey) to enter fullscreen mode.
-- Open **Settings** inside fullscreen to switch backdrop presets, adjust motion/brightness, and tune lyrics & clock alignment.
-- Press `Esc` to exit fullscreen.
 
 ## Known issue: dual-GPU / hybrid laptops
 
-Static backdrops are the lightest choice. Animated backdrops can wake and heavily load the discrete GPU on hybrid laptops, even when Spotify is on the iGPU-driven screen. Choose a Static backdrop with the backdrop button or the `T` key. A lighter animated mode is planned.
-
-## Support & FAQ
-
-- **How does Lowburn handle GPU work?** Standard fullscreen extensions run continuous full-screen `backdrop-filter: blur(...)` passes every frame. Lowburn samples album art once per track change and uses gradients and optional motion instead. Static backdrops are the lightest choice. Animated backdrops can load the GPU heavily on some hybrid laptops; choose a Static backdrop there.
-- **Found a bug or have a feature request?** Open an issue in this repository with your OS, Spicetify version, and Spotify version.
+Static backdrops are the lightest choice. Animated backdrops can still load a discrete GPU on some hybrid laptops. Choose a Static backdrop with the backdrop button or the T key.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
----
-
-*Lowburn is an independent open-source Spicetify extension and is not affiliated with or endorsed by Spotify AB.*
+MIT. See LICENSE.

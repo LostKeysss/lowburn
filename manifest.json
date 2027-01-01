@@ -1,23 +1,18 @@
-[
-  {
-    "name": "Lowburn",
-    "description": "Gallery-grade fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings.",
-    "preview": "assets/preview.png",
-    "main": "lowburn.js",
-    "readme": "README.md",
-    "authors": [
-      {
-        "name": "Lowburn Maintainers",
-        "url": "https://github.com/LostKeysss/lowburn"
-      }
-    ],
-    "tags": [
-      "fullscreen",
-      "low-gpu",
-      "lyrics",
-      "clock",
-      "ambient",
-      "minimal"
-    ]
-  }
-]
+{
+  "name": "Lowburn",
+  "id": "lowburn",
+  "version": "1.4.1",
+  "description": "Gallery-grade fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings. New installs default to Static Cover.",
+  "license": "MIT",
+  "entry": "lowburn.js",
+  "offline": true,
+  "files": [
+    "lowburn.js",
+    "install.ps1",
+    "install.sh",
+    "manifest.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE-AUDIT.md"
+  ]
+}
