@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Lowburn v1.4.1
 
 Gallery-grade fullscreen playback with album-sampled backdrops.
@@ -11,20 +12,19 @@ Lowburn is a fullscreen extension for Spicetify. New installs use the Static Cov
 - Backdrop animation is capped at 24 frames per second and at 2 concurrent animated layers.
 - Animation pauses when playback pauses, the window is hidden, minimized, or blurred, or Minimal Mode is active.
 - Low-motion lyrics mode jumps to the active line without smooth scrolling. The system reduced-motion setting also turns this on.
-- The installer retires the older lowgpu-fullscreen.js file by moving it out of the Extensions folder, and disables that extension name if it is still listed.
+- Updates remove previous Lowburn files only after the new extension and its license are installed, verified and registered. A previous file is removed only when both its path and SHA-256 match a known version. Modified or unknown files are left in place and recorded as skipped.
 
 ## Installation
 
-1. Copy lowburn.js into your Spicetify Extensions directory.
-2. Run install.sh or install.ps1, or enable it manually:
+Run install.sh or install.ps1 from this folder. The installer copies lowburn.js and the license (as lowburn.LICENSE.txt) into the Extensions directory, registers Lowburn, and applies it. Spicetify CLI is required.
 
-   spicetify config extensions lowgpu-fullscreen.js-
-   spicetify config extensions lowburn.js
-   spicetify apply
+The latest install or uninstall log is written to lowburn/install.log inside the configuration directory.
 
-## Known issue: dual-GPU / hybrid laptops
+## Uninstallation
 
-Static backdrops are the lightest choice. Animated backdrops can still load a discrete GPU on some hybrid laptops. Choose a Static backdrop with the backdrop button or the T key.
+Run install.sh --uninstall or install.ps1 -Uninstall. This unregisters Lowburn and removes its known, unmodified files. Saved preferences and other extensions are kept.
+
+Add --dry-run or -DryRun to preview an installation or uninstallation.
 
 ## License
 
