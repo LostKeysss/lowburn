@@ -12,7 +12,7 @@ Lowburn is a fullscreen extension for Spicetify. New installs use the Static Cov
 - Backdrop animation is capped at 24 frames per second and at 2 concurrent animated layers.
 - Animation pauses when playback pauses, the window is hidden, minimized, or blurred, or Minimal Mode is active.
 - Low-motion lyrics mode jumps to the active line without smooth scrolling. The system reduced-motion setting also turns this on.
-- Updates remove previous Lowburn files only after the new extension and its license are installed, verified and registered. A previous file is removed only when both its path and SHA-256 match a known version. Modified or unknown files are left in place and recorded as skipped.
+- Updates remove previous Lowburn files only after the new extension and its license are installed, verified and registered. A previous file is removed only when both its path and SHA-256 match a known version. Modified or unknown files are left in place and recorded as skipped. If a modified previous extension is still registered, the update unregisters it so it does not load alongside Lowburn, and records "kept, unregistered".
 
 ## Installation
 

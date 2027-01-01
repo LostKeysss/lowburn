@@ -2249,7 +2249,7 @@
       '    <li><strong>Button not visible after Spotify update:</strong> Re-run <code>install.ps1</code> or <code>spicetify apply</code> in PowerShell, then restart Spotify.</li>',
       '    <li><strong>Windows caption overlap check:</strong> Utility controls sit in the bottom-right dock, completely clear of the top window titlebar strip, the top-center clock, and the Windows caption buttons.</li>',
       '    <li><strong>Lyrics show unavailable:</strong> Some tracks lack synced lyrics in Spotify&#39;s catalog, or offline mode is active. Playback and artwork continue normally.</li>',
-      '    <li><strong>Clean rollback:</strong> Run <code>uninstall.ps1</code> to disable the extension, remove it cleanly, and restore your timestamped <code>config-xpui.ini</code> backup.</li>',
+      '    <li><strong>Clean rollback:</strong> Run <code>install.ps1 -Uninstall</code> (or <code>install.sh --uninstall</code> on Linux/macOS) to unregister and remove the extension. Saved preferences are kept.</li>',
       '  </ul>',
       '</div>',
       '<div class="lgf-card">',
@@ -2291,7 +2291,7 @@
       '<details><summary>Why are utility controls in the bottom-right dock?</summary><p>On Windows, the top ~48px strip holds the app menu, the minimize, maximize, and close buttons, and the window-drag region. Placing the utility dock at the bottom-right keeps every control clear of that strip, and every overlay control opts out of window dragging so clicks are never swallowed.</p></details>',
       '<details><summary>Does this extension send any data or telemetry online?</summary><p>No. All color sampling, cover baking, and preference persistence run 100% locally in your Spotify client. Settings are stored only in localStorage and never leave your machine.</p></details>',
       '<details><summary>Can I adjust text size for across-the-room readability?</summary><p>Yes. Open Settings &rarr; Preferences &rarr; Text Size and choose Compact, Large (default), or XL. Your choice persists automatically across sessions.</p></details>',
-      '<details><summary>How do I uninstall or revert safely?</summary><p>Run the included <code>uninstall.ps1</code> script (or <code>uninstall.sh</code> on Linux/macOS). It removes the extension entry, restores your backup config if requested, and runs <code>spicetify apply</code>.</p></details>'
+      '<details><summary>How do I uninstall or revert safely?</summary><p>Run the included <code>install.ps1 -Uninstall</code> script (or <code>install.sh --uninstall</code> on Linux/macOS). It removes the extension entry, keeps your saved preferences, and runs <code>spicetify apply</code>.</p></details>'
     ].join("");
 
     body.append(secPref, secSupport, secContact, secFaq);

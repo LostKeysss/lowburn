@@ -11,9 +11,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$NewHash = '38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0'
+$NewHash = '7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1'
 $LicenseHash = '2e333fdbfeb92774b25eb7e3ac92a0b7ef640b1eb02834087a1620ea8734a8f2'
-$KnownJs = @('38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0', '4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3', '4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e', '7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30', 'cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627', 'edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411', 'f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a', 'f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2', 'fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837')
+$KnownJs = @('7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1', '38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0', '4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3', '4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e', '7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30', 'cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627', 'edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411', 'f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a', 'f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2', 'fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837')
 
 $script:Mode = 'install'
 if ($Uninstall) { $script:Mode = 'uninstall' }
@@ -22,6 +22,8 @@ $script:Cfg = ''
 $script:Ini = ''
 $script:Tx = ''
 $script:Active = $false
+$script:Completed = $false
+$script:RolledBack = $false
 $script:CfgTouched = $false
 $script:JsTouched = $false
 $script:LicTouched = $false
@@ -307,7 +309,7 @@ function Check-Install {
         if (-not (Plain $js) -or -not (Plain $lic)) { return $false }
         if ((Hash $js) -cne $NewHash) { return $false }
         if ((Hash $lic) -cne $LicenseHash) { return $false }
-        return (Registered 'lowburn.js')
+        return ((Registered 'lowburn.js') -and -not (Registered 'lowgpu-fullscreen.js'))
     } catch { return $false }
 }
 
@@ -530,14 +532,12 @@ try {
             if (-not (Safe $script:Ini) -or -not (Registered 'lowburn.js')) { Fail 'Spicetify configuration does not list lowburn.js' }
 
             if (Registered 'lowgpu-fullscreen.js') {
-                if (-not (Exists (P 'Extensions/lowgpu-fullscreen.js')) -or (Matches 'Extensions/lowgpu-fullscreen.js')) {
-                    $script:CfgTouched = $true
-                    $changed = $true
-                    Run-Spice @('config', 'extensions', 'lowgpu-fullscreen.js-') 'could not unregister previous extension'
-                    if (Registered 'lowgpu-fullscreen.js') { Fail 'previous extension is still registered' }
-                } else {
-                    Log 'skipped registration of lowgpu-fullscreen.js (modified or unknown file retained)'
-                }
+                $retained = ((Exists (P 'Extensions/lowgpu-fullscreen.js')) -and -not (Matches 'Extensions/lowgpu-fullscreen.js'))
+                $script:CfgTouched = $true
+                $changed = $true
+                Run-Spice @('config', 'extensions', 'lowgpu-fullscreen.js-') 'could not unregister previous extension'
+                if (Registered 'lowgpu-fullscreen.js') { Fail 'previous extension is still registered' }
+                if ($retained) { Log 'Extensions/lowgpu-fullscreen.js: kept, unregistered' }
             }
 
             if ($changed) { Run-Spice @('apply') 'Spicetify apply failed' }
@@ -587,6 +587,7 @@ try {
             Write-Host 'Lowburn uninstalled. Saved preferences were kept.'
         }
     }
+    $script:Completed = $true
 } catch {
     $exitCode = 1
     $msg = 'installation or removal failed'
@@ -596,6 +597,8 @@ try {
     [Console]::Error.WriteLine("Lowburn: $msg")
     if ($script:Active) {
         Log "skipped cleanup ($msg)"
+        $exitCode = 1
+        $script:RolledBack = $true
         Rollback
     } else {
         Log "skipped cleanup ($msg)"
@@ -603,8 +606,12 @@ try {
 } finally {
     if ($script:Active) {
         $exitCode = 1
+        $script:RolledBack = $true
         Log 'skipped cleanup (interrupted)'
         Rollback
+    } elseif (-not $script:Completed -and $exitCode -eq 0) {
+        $exitCode = 1
+        Log 'skipped cleanup (interrupted)'
     }
     if ($script:Tx -and (Safe $script:Tx) -and [IO.Directory]::Exists($script:Tx)) {
         try { [IO.Directory]::Delete($script:Tx, $true) } catch { $exitCode = 1 }
@@ -613,8 +620,11 @@ try {
         [Console]::Error.WriteLine('Could not write Lowburn install log.')
         $exitCode = 1
     }
+    if ($script:RolledBack) { $exitCode = 1 }
+    # Ctrl-C can stop PowerShell before it reaches the code after this block.
+    if ($exitCode -ne 0) {
+        $Host.SetShouldExit([int]$exitCode)
+    }
 }
-if ($script:Lines -contains 'skipped cleanup (interrupted)') {
-    [Environment]::Exit(1)
-}
+if ($script:RolledBack) { $exitCode = 1 }
 exit $exitCode

@@ -7,7 +7,7 @@
 set -u
 set -o pipefail
 
-NEW_HASH=38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0
+NEW_HASH=7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1
 LICENSE_HASH=2e333fdbfeb92774b25eb7e3ac92a0b7ef640b1eb02834087a1620ea8734a8f2
 
 MODE=install
@@ -70,7 +70,7 @@ plain_file() { safe "$1" && [[ -f $1 && ! -L $1 ]]; }
 # Known hashes of Lowburn extension files written by earlier installers.
 known_js() {
   case "$1" in
-    38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0 | 4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3 | 4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e | 7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30 | cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627 | edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411 | f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a | f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2 | fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837) return 0 ;;
+    7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1 | 38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0 | 4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3 | 4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e | 7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30 | cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627 | edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411 | f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a | f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2 | fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837) return 0 ;;
   esac
   return 1
 }
@@ -315,6 +315,7 @@ verify_install() {
   [[ $(hash_of "$CFG/Extensions/lowburn.js") == "$NEW_HASH" ]] || return 1
   [[ $(hash_of "$CFG/Extensions/lowburn.LICENSE.txt") == "$LICENSE_HASH" ]] || return 1
   registered lowburn.js || return 1
+  ! registered lowgpu-fullscreen.js || return 1
   return 0
 }
 
@@ -500,13 +501,14 @@ if [[ $MODE == install ]]; then
   registered lowburn.js || fail "Spicetify configuration does not list lowburn.js"
 
   if registered lowgpu-fullscreen.js; then
-    if ! exists "$CFG/Extensions/lowgpu-fullscreen.js" || matches "Extensions/lowgpu-fullscreen.js"; then
-      CFG_TOUCHED=1
-      CHANGED=1
-      spicetify config extensions lowgpu-fullscreen.js- >/dev/null 2>&1 || fail "could not unregister previous extension"
-      ! registered lowgpu-fullscreen.js || fail "previous extension is still registered"
-    else
-      log "skipped registration of lowgpu-fullscreen.js (modified or unknown file retained)"
+    retained=0
+    if exists "$CFG/Extensions/lowgpu-fullscreen.js" && ! matches "Extensions/lowgpu-fullscreen.js"; then retained=1; fi
+    CFG_TOUCHED=1
+    CHANGED=1
+    spicetify config extensions lowgpu-fullscreen.js- >/dev/null 2>&1 || fail "could not unregister previous extension"
+    ! registered lowgpu-fullscreen.js || fail "previous extension is still registered"
+    if [[ $retained -eq 1 ]]; then
+      log "Extensions/lowgpu-fullscreen.js: kept, unregistered"
     fi
   fi
 
