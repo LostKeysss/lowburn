@@ -1,7 +1,7 @@
 {
   "name": "Lowburn",
   "id": "lowburn",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Gallery-grade fullscreen view with album-sampled backdrops, synced lyrics, clock, and power-user settings. New installs default to Static Cover.",
   "license": "MIT",
   "entry": "lowburn.js",

@@ -1,26 +1,50 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Lowburn v1.4.1 installer, updater and uninstaller (Linux / macOS)
-# Usage: install.sh [--dry-run] | install.sh --uninstall [--dry-run]
+# Lowburn v1.4.2 installer, updater and uninstaller (Linux / macOS)
+# Usage: install.sh [--config-dir <absolute-path>] [--dry-run] | install.sh [--config-dir <absolute-path>] --uninstall [--dry-run]
 # Removes only known Lowburn files at known paths whose SHA-256 matches.
 # Saved preferences and other extensions are never changed.
 set -u
 set -o pipefail
 
-NEW_HASH=7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1
+NEW_HASH=e4d96b6b3bff2bba23c921deb675d50bbee970a83b0b4db3ea6615e03f92a159
 LICENSE_HASH=2e333fdbfeb92774b25eb7e3ac92a0b7ef640b1eb02834087a1620ea8734a8f2
 
 MODE=install
 DRY=0
-for arg in "$@"; do
+OVERRIDE_SET=0
+OVERRIDE=""
+USAGE="Usage: install.sh [--config-dir <absolute-path>] [--dry-run] | install.sh [--config-dir <absolute-path>] --uninstall [--dry-run]"
+while [[ $# -gt 0 ]]; do
+  arg=$1
+  shift
   case "$arg" in
     --uninstall) MODE=uninstall ;;
     --dry-run) DRY=1 ;;
+    --config-dir|--config-dir=*)
+      if [[ $OVERRIDE_SET -eq 1 ]]; then echo "Lowburn: --config-dir was specified more than once." >&2; exit 2; fi
+      OVERRIDE_SET=1
+      if [[ $arg == --config-dir ]]; then
+        if [[ $# -eq 0 ]]; then echo "Lowburn: --config-dir requires an absolute directory path." >&2; exit 2; fi
+        OVERRIDE=$1
+        shift
+      else
+        OVERRIDE=${arg#--config-dir=}
+      fi ;;
     -h|--help)
-      echo "Usage: install.sh [--dry-run] | install.sh --uninstall [--dry-run]"
+      echo "$USAGE"
       exit 0 ;;
     *) echo "Unknown option." >&2; exit 2 ;;
   esac
+done
+
+CLI_CONFIG_TIMEOUT=${LOWBURN_CONFIG_TIMEOUT:-30}
+CLI_APPLY_TIMEOUT=${LOWBURN_APPLY_TIMEOUT:-120}
+for limit in "$CLI_CONFIG_TIMEOUT" "$CLI_APPLY_TIMEOUT"; do
+  if ! [[ $limit =~ ^[1-9][0-9]{0,3}$ ]]; then
+    echo "Lowburn: CLI timeouts must be whole seconds from 1 to 9999." >&2
+    exit 2
+  fi
 done
 
 LOG=""
@@ -37,6 +61,10 @@ HAD_INI=0
 CREATED_EXT=0
 LOG_OK=0
 REMOVE_FAILED=0
+CLI_PID=""
+CLI_WATCH=""
+RETAINED_PENDING=0
+RETAINED_LINE="Extensions/lowgpu-fullscreen.js: kept, unregistered"
 
 log() { LOG="$LOG$1"$'\n'; }
 exists() { [[ -e $1 || -L $1 ]]; }
@@ -70,7 +98,7 @@ plain_file() { safe "$1" && [[ -f $1 && ! -L $1 ]]; }
 # Known hashes of Lowburn extension files written by earlier installers.
 known_js() {
   case "$1" in
-    7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1 | 38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0 | 4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3 | 4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e | 7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30 | cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627 | edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411 | f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a | f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2 | fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837) return 0 ;;
+    e4d96b6b3bff2bba23c921deb675d50bbee970a83b0b4db3ea6615e03f92a159 | 7ccacf98900dc0f45f23385bee9ad2c328b91b5cb7f96d18a46ccbb1f78597b1 | 38912d146af8a7f0d88eb897d404c1e4c53ab9b924de82a3fa39cd72b8edc1d0 | 4c77fd502d94d35da649595fffdb96cef52a1590fa3ba4ef3a460aa7eee8f4e3 | 4fb509e58092874c89b14b4fc9816a90b307aa28a3104b539ebebbd5d4d4197e | 7bf3f2d82bfa914b15c94c309f50853d83c6bc94931b944c1f4a86f31271fd30 | cbbc38822378658c492cc3473bc0adff2d4f48fe2f5ca4c56101914fd9897627 | edb13d850ea1fc6e7776a42c92494d2ea14ff15bfa18b18dfb7b66a0624c5411 | f1cf2ae08bc7e1495d4de4805171d75a97fa76d0120d3a8ad330765fca90709a | f837a2b1fc281f9546afd2a83812d0ea50662b71e39debd13d9609d5facf7dd2 | fda5979dcb5c3a342b9929a17e86eb4032424d8ee3313f52a9d5aaba74fb9837) return 0 ;;
   esac
   return 1
 }
@@ -146,7 +174,21 @@ flush_log() {
     safe "$CFG/lowburn" && safe "$CFG/lowburn/install.log" || return 1
     mkdir -p "$CFG/lowburn" 2>/dev/null || return 1
     if exists "$CFG/lowburn/install.log" && ! plain_file "$CFG/lowburn/install.log"; then return 1; fi
-    printf 'Lowburn v1.4.1 %s\n%s' "$MODE" "$LOG" > "$CFG/lowburn/install.log" || return 1
+    printf 'Lowburn v1.4.2 %s\n%s' "$MODE" "$LOG" > "$CFG/lowburn/install.log" || return 1
+  fi
+  return 0
+}
+
+stop_cli() {
+  if [[ -n $CLI_WATCH ]]; then
+    kill -TERM -- "-$CLI_WATCH" 2>/dev/null || kill -TERM "$CLI_WATCH" 2>/dev/null || true
+    wait "$CLI_WATCH" 2>/dev/null || true
+    CLI_WATCH=""
+  fi
+  if [[ -n $CLI_PID ]]; then
+    kill -KILL -- "-$CLI_PID" 2>/dev/null || kill -KILL "$CLI_PID" 2>/dev/null || true
+    wait "$CLI_PID" 2>/dev/null || true
+    CLI_PID=""
   fi
   return 0
 }
@@ -183,7 +225,14 @@ rollback() {
   if [[ $CREATED_EXT -eq 1 ]] && safe "$CFG/Extensions"; then
     rmdir "$CFG/Extensions" 2>/dev/null || true
   fi
-  if [[ $ok -eq 1 ]]; then log "rolled back"; return 0; fi
+  if [[ $ok -eq 1 ]]; then
+    log "rolled back"
+    if [[ $RETAINED_PENDING -eq 1 ]]; then
+      RETAINED_PENDING=0
+      log "Extensions/lowgpu-fullscreen.js: kept; previous registration restored"
+    fi
+    return 0
+  fi
   log "rollback incomplete"
   return 1
 }
@@ -191,6 +240,7 @@ rollback() {
 finish() {
   local rc=$?
   trap - EXIT INT TERM HUP
+  stop_cli
   if [[ $ACTIVE -eq 1 ]]; then
     log "skipped cleanup (operation did not complete)"
     rollback || true
@@ -206,6 +256,7 @@ finish() {
 fail() {
   local msg=$1
   trap - INT TERM HUP
+  stop_cli
   echo "Lowburn: $msg" >&2
   log "skipped cleanup ($msg)"
   if [[ $ACTIVE -eq 1 ]]; then rollback || true; fi
@@ -215,20 +266,60 @@ fail() {
 trap finish EXIT
 trap 'fail interrupted' INT TERM HUP
 
-if [[ -n ${SPICETIFY_CONFIG:-} ]]; then
+# Discover the configuration directory without invoking Spicetify.
+# config-dir can open a file manager. path userdata can create directories
+# or rewrite configuration, so neither is used, including for dry runs.
+clean_path() {
+  case "$1" in
+    *$'\n'*|*$'\r'*|*$'\t'*) return 1 ;;
+  esac
+  return 0
+}
+
+CFG_SOURCE=""
+if [[ $OVERRIDE_SET -eq 1 ]]; then
+  CFG=$OVERRIDE
+  CFG_SOURCE="--config-dir"
+elif [[ -n ${SPICETIFY_CONFIG:-} ]]; then
   CFG=$SPICETIFY_CONFIG
-elif command -v spicetify >/dev/null 2>&1; then
-  CFG=$(spicetify config-dir 2>/dev/null) || fail "could not determine the configuration directory"
-elif [[ $(uname -s) == Darwin ]]; then
-  CFG="$HOME/.config/spicetify"
+  CFG_SOURCE="SPICETIFY_CONFIG"
 else
-  CFG="${XDG_CONFIG_HOME:-$HOME/.config}/spicetify"
+  CANDIDATES=()
+  SOURCES=()
+  if [[ -n ${XDG_CONFIG_HOME:-} ]]; then
+    CANDIDATES+=("$XDG_CONFIG_HOME/spicetify")
+    SOURCES+=("XDG_CONFIG_HOME")
+  fi
+  if [[ -n ${HOME:-} ]]; then
+    CANDIDATES+=("$HOME/.config/spicetify" "$HOME/.spicetify")
+    SOURCES+=("default configuration directory" "legacy configuration directory")
+  fi
+  i=0
+  for candidate in ${CANDIDATES[@]+"${CANDIDATES[@]}"}; do
+    if ! clean_path "$candidate" || ! safe "$candidate"; then
+      fail "refused unsafe configuration directory (traversal, relative path or symlink); nothing changed"
+    fi
+    if [[ -d $candidate ]] && exists "$candidate/config-xpui.ini"; then
+      plain_file "$candidate/config-xpui.ini" || fail "refused unsafe configuration file; nothing changed"
+      CFG=$candidate
+      CFG_SOURCE=${SOURCES[$i]}
+      break
+    fi
+    i=$((i + 1))
+  done
+  if [[ -z $CFG ]]; then
+    fail "could not find a Spicetify configuration directory containing config-xpui.ini; initialize Spicetify or rerun with --config-dir <absolute-path>; nothing changed"
+  fi
 fi
 while [[ $CFG == */ && $CFG != / ]]; do CFG=${CFG%/}; done
 
-if ! safe "$CFG" || [[ $CFG == / ]]; then
+if ! clean_path "$CFG" || ! safe "$CFG" || [[ $CFG == / ]]; then
   CFG=""
   fail "refused unsafe configuration directory (traversal, relative path or symlink)"
+fi
+if [[ ! -d $CFG ]] || ! plain_file "$CFG/config-xpui.ini"; then
+  CFG=""
+  fail "configuration directory must be an existing absolute directory containing a regular config-xpui.ini file; nothing changed"
 fi
 INI="$CFG/config-xpui.ini"
 
@@ -246,10 +337,59 @@ if exists "$INI" && ! plain_file "$INI"; then fail "configuration is not a regul
 
 command -v spicetify >/dev/null 2>&1 || fail "Spicetify CLI not found; nothing changed"
 
-CLI_CFG=$(spicetify config-dir 2>/dev/null) || fail "could not determine the configuration directory"
-while [[ $CLI_CFG == */ && $CLI_CFG != / ]]; do CLI_CFG=${CLI_CFG%/}; done
-if ! safe "$CLI_CFG" || [[ $CLI_CFG != "$CFG" ]]; then
-  fail "configuration directories do not match or the CLI path is unsafe"
+# Only these commands may be sent to Spicetify. Every CLI call is bound to the
+# resolved directory, has no interactive input, and is stopped after a timeout.
+run_spice() {
+  local limit rc=0 marker="$TX/cli.timeout" target
+  case "$#:$*" in
+    "3:config extensions lowburn.js"|"3:config extensions lowburn.js-"|"3:config extensions lowgpu-fullscreen.js-")
+      limit=$CLI_CONFIG_TIMEOUT ;;
+    "1:apply")
+      limit=$CLI_APPLY_TIMEOUT ;;
+    *) fail "refused unsupported Spicetify command" ;;
+  esac
+  safe "$marker" || fail "refused unsafe transaction path"
+  rm -f -- "$marker"
+
+  set -m
+  SPICETIFY_CONFIG="$CFG" spicetify "$@" </dev/null >/dev/null 2>&1 &
+  CLI_PID=$!
+  target=$CLI_PID
+  (
+    trap - EXIT
+    sleep "$limit" &
+    sleeper=$!
+    trap 'kill "$sleeper" 2>/dev/null || true; exit 0' TERM
+    wait "$sleeper" 2>/dev/null || true
+    if safe "$marker"; then : > "$marker"; fi
+    kill -KILL -- "-$target" 2>/dev/null || kill -KILL "$target" 2>/dev/null || true
+  ) </dev/null >/dev/null 2>&1 &
+  CLI_WATCH=$!
+  set +m
+
+  wait "$CLI_PID" || rc=$?
+  # The command has finished. Leave any Spotify process started by apply alone.
+  CLI_PID=""
+  kill -TERM -- "-$CLI_WATCH" 2>/dev/null || kill -TERM "$CLI_WATCH" 2>/dev/null || true
+  wait "$CLI_WATCH" 2>/dev/null || true
+  CLI_WATCH=""
+
+  if [[ -e $marker ]]; then
+    safe "$marker" && rm -f -- "$marker"
+    # Stop any descendants of the timed-out command before rolling back.
+    kill -KILL -- "-$target" 2>/dev/null || true
+    return 124
+  fi
+  return "$rc"
+}
+
+spice_fail() {
+  if [[ $1 -eq 124 ]]; then fail "$2 (timed out)"; fi
+  fail "$2"
+}
+
+if [[ $DRY -eq 1 ]]; then
+  echo "Dry run: configuration directory source: $CFG_SOURCE."
 fi
 
 commit_tx() {
@@ -275,7 +415,7 @@ recover_previous() {
     for f in "$d"/*; do
       if ! plain_file "$f"; then bad=1; fi
       case "${f##*/}" in
-        journal|journal.tmp|config.prev|lowburn.js.prev|lowburn.LICENSE.txt.prev|lowburn.js.new|lowburn.LICENSE.txt.new|lowburn.js.restore|lowburn.LICENSE.txt.restore) ;;
+        journal|journal.tmp|config.prev|lowburn.js.prev|lowburn.LICENSE.txt.prev|lowburn.js.new|lowburn.LICENSE.txt.new|lowburn.js.restore|lowburn.LICENSE.txt.restore|cli.timeout) ;;
         *) bad=1 ;;
       esac
     done
@@ -496,7 +636,7 @@ if [[ $MODE == install ]]; then
   if ! registered lowburn.js; then
     CFG_TOUCHED=1
     CHANGED=1
-    spicetify config extensions lowburn.js >/dev/null 2>&1 || fail "could not register lowburn.js"
+    run_spice config extensions lowburn.js || spice_fail $? "could not register lowburn.js"
   fi
   registered lowburn.js || fail "Spicetify configuration does not list lowburn.js"
 
@@ -505,19 +645,23 @@ if [[ $MODE == install ]]; then
     if exists "$CFG/Extensions/lowgpu-fullscreen.js" && ! matches "Extensions/lowgpu-fullscreen.js"; then retained=1; fi
     CFG_TOUCHED=1
     CHANGED=1
-    spicetify config extensions lowgpu-fullscreen.js- >/dev/null 2>&1 || fail "could not unregister previous extension"
+    run_spice config extensions lowgpu-fullscreen.js- || spice_fail $? "could not unregister previous extension"
     ! registered lowgpu-fullscreen.js || fail "previous extension is still registered"
     if [[ $retained -eq 1 ]]; then
-      log "Extensions/lowgpu-fullscreen.js: kept, unregistered"
+      RETAINED_PENDING=1
     fi
   fi
 
   if [[ $CHANGED -eq 1 ]]; then
     APPLIED=1
-    spicetify apply >/dev/null 2>&1 || fail "Spicetify apply failed"
+    run_spice apply || spice_fail $? "Spicetify apply failed"
   fi
 
   verify_install || fail "installed extension verification failed"
+  if [[ $RETAINED_PENDING -eq 1 ]]; then
+    log "$RETAINED_LINE"
+    RETAINED_PENDING=0
+  fi
   flush_log || fail "could not write install log"
 
   # Cleanup begins only after the new installation is verified.
@@ -556,13 +700,13 @@ for name in lowburn.js lowgpu-fullscreen.js; do
   if registered "$name"; then
     CFG_TOUCHED=1
     CHANGED=1
-    spicetify config extensions "$name-" >/dev/null 2>&1 || fail "could not unregister extension"
+    run_spice config extensions "$name-" || spice_fail $? "could not unregister extension"
   fi
 done
 verify_uninstall || fail "Spicetify configuration still lists the extension"
 
 if [[ $CHANGED -eq 1 ]]; then
-  spicetify apply >/dev/null 2>&1 || fail "Spicetify apply failed"
+  run_spice apply || spice_fail $? "Spicetify apply failed"
 fi
 verify_uninstall || fail "Spicetify configuration still lists the extension"
 

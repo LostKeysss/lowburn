@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// Spicetify Low-GPU Fullscreen v1.4.1
+// Spicetify Low-GPU Fullscreen v1.4.2
 // Gallery-grade fullscreen player with single-shot 256x256 dithered cover-art & 7 track-adaptive backdrops.
 // Zero live GPU filters, viewport-sized backdrop layers, capped animation, 100% offline.
 (function LowGPUFullscreenInit() {
   "use strict";
 
-  var VERSION = "1.4.1";
+  var VERSION = "1.4.2";
   var SAMPLE_SIZE = 256;
   var BOX_RADIUS = 20;
   var TICK_MS = 500;
@@ -2291,6 +2291,7 @@
       '<details><summary>Why are utility controls in the bottom-right dock?</summary><p>On Windows, the top ~48px strip holds the app menu, the minimize, maximize, and close buttons, and the window-drag region. Placing the utility dock at the bottom-right keeps every control clear of that strip, and every overlay control opts out of window dragging so clicks are never swallowed.</p></details>',
       '<details><summary>Does this extension send any data or telemetry online?</summary><p>No. All color sampling, cover baking, and preference persistence run 100% locally in your Spotify client. Settings are stored only in localStorage and never leave your machine.</p></details>',
       '<details><summary>Can I adjust text size for across-the-room readability?</summary><p>Yes. Open Settings &rarr; Preferences &rarr; Text Size and choose Compact, Large (default), or XL. Your choice persists automatically across sessions.</p></details>',
+      '<details><summary>How does the installer find the Spicetify configuration directory?</summary><p>Lowburn v1.4.2 checks the standard configuration directories without opening a file manager. Use <code>install.ps1 -ConfigDir</code> or <code>install.sh --config-dir</code> with an absolute path to choose another directory containing config-xpui.ini. If no configuration directory is found, the installer stops without changing anything.</p></details>',
       '<details><summary>How do I uninstall or revert safely?</summary><p>Run the included <code>install.ps1 -Uninstall</code> script (or <code>install.sh --uninstall</code> on Linux/macOS). It removes the extension entry, keeps your saved preferences, and runs <code>spicetify apply</code>.</p></details>'
     ].join("");
 

@@ -1,4 +1,4 @@
-# License Audit — Lowburn v1.4.1
+# License Audit — Lowburn v1.4.2
 
 ## Component Clearance Table
 
